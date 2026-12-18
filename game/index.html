@@ -1,0 +1,760 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lantern Court — Trick-Taking Duel</title>
+<style>
+  :root{
+    --ink:#f6ead2; --dim:#c9b896; --gold:#f2c14e; --gold2:#ffe29a;
+    --ember:#ff7a3c; --tide:#2fd4c4; --gale:#8fe388; --stone:#b79cff;
+    --panel:rgba(20,16,38,.82); --line:rgba(242,193,78,.45);
+  }
+  *{box-sizing:border-box; margin:0; padding:0; -webkit-user-select:none; user-select:none;}
+  html,body{height:100%; overflow:hidden; background:#07061a; font-family:"Segoe UI",system-ui,-apple-system,sans-serif; color:var(--ink);}
+  #fit{position:fixed; inset:0; display:flex; align-items:center; justify-content:center;
+    background:radial-gradient(1200px 700px at 50% 30%, #1c1747 0%, #0b0930 55%, #05041a 100%);}
+  #stage{position:relative; width:1280px; height:800px; flex:0 0 auto; overflow:hidden; border-radius:18px;
+    box-shadow:0 30px 90px rgba(0,0,0,.75), inset 0 0 0 1px rgba(242,193,78,.25);
+    background:linear-gradient(180deg,#141040 0%,#1d1450 34%,#2a1650 58%,#160f38 100%);}
+  #embers{position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:3;}
+  .sky{position:absolute; inset:0; z-index:0;}
+  .moon{position:absolute; left:44px; top:408px; width:70px; height:70px; opacity:.92; border-radius:50%;
+    background:radial-gradient(circle at 38% 34%, #fff8dd, #f2d98c 58%, #d9b45f);
+    box-shadow:0 0 60px 18px rgba(242,217,140,.35);}
+  .stars{position:absolute; inset:0; background-image:
+    radial-gradient(2px 2px at 90px 70px,#fff9,transparent),radial-gradient(1.6px 1.6px at 240px 130px,#fff8,transparent),
+    radial-gradient(2px 2px at 420px 60px,#fff7,transparent),radial-gradient(1.5px 1.5px at 610px 110px,#fff9,transparent),
+    radial-gradient(2px 2px at 760px 55px,#fff6,transparent),radial-gradient(1.6px 1.6px at 930px 140px,#fff8,transparent),
+    radial-gradient(2px 2px at 1120px 200px,#fff7,transparent),radial-gradient(1.5px 1.5px at 330px 200px,#fff6,transparent),
+    radial-gradient(1.8px 1.8px at 540px 170px,#fff8,transparent),radial-gradient(1.5px 1.5px at 150px 250px,#fff5,transparent);}
+  .roofs{position:absolute; left:0; right:0; bottom:0; height:210px; z-index:1; opacity:.9;}
+  .lanterns{position:absolute; inset:0; z-index:2; pointer-events:none;}
+  .lantern{position:absolute; width:34px; height:44px; border-radius:46% 46% 48% 48%;
+    background:radial-gradient(ellipse at 50% 42%, #fff3c4 0%, #ffc95e 45%, #f08a2e 78%, #b85a17 100%);
+    box-shadow:0 0 34px 10px rgba(255,180,70,.45); animation:sway 5.5s ease-in-out infinite alternate;}
+  .lantern::before{content:""; position:absolute; left:50%; top:-46px; width:2px; height:46px; background:rgba(0,0,0,.55); transform:translateX(-50%);}
+  .lantern::after{content:""; position:absolute; left:8px; right:8px; top:6px; bottom:6px; border-radius:50%;
+    border-left:2px solid rgba(150,70,10,.5); border-right:2px solid rgba(150,70,10,.5);}
+  @keyframes sway{from{transform:rotate(-3.2deg)} to{transform:rotate(3.2deg)}}
+
+  /* ---------- top bar ---------- */
+  #topbar{position:absolute; left:0; right:0; top:0; height:58px; z-index:20; display:flex; align-items:center;
+    padding:0 22px; gap:18px; background:linear-gradient(180deg,rgba(8,6,28,.88),rgba(8,6,28,.45) 80%,transparent);}
+  #brand{font-family:Georgia,"Times New Roman",serif; font-size:23px; letter-spacing:4px; color:var(--gold2);
+    text-shadow:0 2px 14px rgba(242,193,78,.45); white-space:nowrap;}
+  #brand small{display:block; font-size:9.5px; letter-spacing:5px; color:var(--dim); margin-top:1px;}
+  #matchinfo{margin:0 auto; display:flex; gap:10px; align-items:center;}
+  .pill{background:var(--panel); border:1px solid var(--line); border-radius:999px; padding:7px 16px;
+    font-size:14px; font-weight:700; letter-spacing:1.2px; color:var(--ink); white-space:nowrap;}
+  .pill b{color:var(--gold2);}
+  .iconbtn{width:40px; height:40px; border-radius:12px; border:1px solid var(--line); background:var(--panel);
+    color:var(--gold2); font-size:18px; cursor:pointer; display:flex; align-items:center; justify-content:center;}
+  .iconbtn:hover{background:rgba(70,52,16,.85);}
+
+  /* ---------- players ---------- */
+  .player{position:absolute; z-index:15; display:flex; align-items:center; gap:14px;}
+  #wardenBox{left:34px; top:76px;}
+  #youBox{left:34px; bottom:196px;}
+  .avatar{width:74px; height:74px; border-radius:50%; border:3px solid var(--gold); overflow:hidden; flex:0 0 auto;
+    background:radial-gradient(circle at 50% 30%, #3a2a6e, #171036); box-shadow:0 8px 24px rgba(0,0,0,.6),0 0 22px rgba(242,193,78,.25);}
+  .avatar svg{width:100%; height:100%; display:block;}
+  .pmeta{min-width:216px;}
+  .pname{font-family:Georgia,serif; font-size:20px; letter-spacing:2.5px; color:#fff3d6; text-shadow:0 2px 8px #000;}
+  .ptitle{font-size:11.5px; letter-spacing:2.6px; color:var(--dim); margin:2px 0 7px; text-transform:uppercase;}
+  .hpbar{position:relative; width:216px; height:19px; border-radius:10px; background:rgba(0,0,0,.62);
+    border:1px solid rgba(255,255,255,.28); overflow:hidden;}
+  .hpfill{height:100%; border-radius:9px; transition:width .7s cubic-bezier(.2,.9,.25,1);
+    background:linear-gradient(90deg,#ff5a2e,#ffa63c 55%,#ffd23c);}
+  .hpfill.foe{background:linear-gradient(90deg,#7b4dff,#b79cff 60%,#e3d4ff);}
+  .hptext{position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    font-size:12.5px; font-weight:800; letter-spacing:1.6px; color:#fff; text-shadow:0 1px 4px #000;}
+  .chips{display:flex; gap:7px; margin-top:7px;}
+  .chip{background:rgba(10,8,32,.78); border:1px solid rgba(242,193,78,.4); border-radius:999px;
+    padding:3px 11px; font-size:12px; font-weight:700; color:var(--ink);}
+  .chip b{color:var(--gold2);}
+
+  /* ---------- table ---------- */
+  #table{position:absolute; left:50%; top:392px; width:820px; height:372px; transform:translate(-50%,-50%); z-index:5;
+    border-radius:50%; background:
+      radial-gradient(ellipse at 50% 42%, #14524a 0%, #0d3d3a 46%, #082b30 72%, #051e26 100%);
+    box-shadow:inset 0 0 0 10px #4a2c14, inset 0 0 0 14px #8a5a24, inset 0 0 90px rgba(0,0,0,.75),
+      0 34px 60px rgba(0,0,0,.65);}
+  #table::before{content:""; position:absolute; inset:34px 60px; border-radius:50%;
+    border:2px dashed rgba(242,193,78,.30);}
+  #tableGlow{position:absolute; left:50%; top:392px; width:340px; height:340px; transform:translate(-50%,-50%);
+    border-radius:50%; z-index:6; pointer-events:none;
+    background:radial-gradient(circle, rgba(255,190,80,.30), rgba(255,150,50,.10) 55%, transparent 72%);
+    animation:pulse 3.4s ease-in-out infinite alternate;}
+  @keyframes pulse{from{opacity:.65; transform:translate(-50%,-50%) scale(.96)} to{opacity:1; transform:translate(-50%,-50%) scale(1.05)}}
+  #centerLantern{position:absolute; left:50%; top:392px; transform:translate(-50%,-50%); z-index:7; text-align:center; pointer-events:none;}
+  #trumpLamp{width:48px; height:60px; margin:0 auto; border-radius:46%;
+    background:radial-gradient(ellipse at 50% 40%, #fff6d8, #ffc95e 52%, #e07f24 85%);
+    box-shadow:0 0 44px 14px rgba(255,185,70,.55); display:flex; align-items:center; justify-content:center;
+    font-size:30px; color:#7a2c08; font-weight:900;}
+  #trumpLabel{margin-top:7px; font-size:12px; font-weight:800; letter-spacing:2.4px; color:var(--gold2);
+    text-shadow:0 2px 6px #000; background:rgba(8,6,28,.66); padding:4px 12px; border-radius:999px; border:1px solid var(--line);}
+
+  .slot{position:absolute; z-index:9; width:118px; height:166px; border-radius:14px;
+    border:2px dashed rgba(246,234,210,.30); background:rgba(0,0,0,.16);}
+  #slotFoe{left:50%; top:234px; transform:translateX(-156px) rotate(-4deg);}
+  #slotYou{left:50%; top:402px; transform:translateX(38px) rotate(3deg);}
+  .slot .tag{position:absolute; left:50%; bottom:-24px; transform:translateX(-50%); font-size:10.5px;
+    letter-spacing:2.4px; color:var(--dim); font-weight:800; white-space:nowrap;}
+  #vsBadge{position:absolute; left:50%; top:392px; transform:translate(-50%,-50%); z-index:10; display:none;}
+
+  /* ---------- cards ---------- */
+  .card{position:relative; width:118px; height:166px; border-radius:14px; flex:0 0 auto; overflow:hidden;
+    border:2px solid rgba(255,235,190,.85); box-shadow:0 14px 30px rgba(0,0,0,.62), inset 0 0 0 3px rgba(0,0,0,.22);
+    color:#fff; font-family:Georgia,serif;}
+  .card .face{position:absolute; inset:0; padding:9px 10px; display:flex; flex-direction:column;}
+  .card .corner{font-size:25px; font-weight:900; line-height:1; display:flex; align-items:center; gap:4px;
+    text-shadow:0 2px 6px rgba(0,0,0,.65);}
+  .card .corner .cs{font-size:19px;}
+  .card .corner.br{display:none;}
+  .card .art{position:absolute; left:50%; top:47%; transform:translate(-50%,-50%); width:76px; height:76px;
+    filter:drop-shadow(0 6px 14px rgba(0,0,0,.55));}
+  .card .ring{position:absolute; left:50%; top:47%; width:96px; height:96px; transform:translate(-50%,-50%);
+    border-radius:50%; border:2px solid rgba(255,240,200,.55); box-shadow:inset 0 0 24px rgba(255,255,255,.16);}
+  .card .cname{position:absolute; left:9px; right:4px; bottom:34px; text-align:left; font-size:11.5px; white-space:nowrap;
+    font-weight:800; letter-spacing:.6px; text-shadow:0 2px 6px rgba(0,0,0,.8); font-family:"Segoe UI",system-ui,sans-serif;}
+  .card .ability{position:absolute; left:8px; right:8px; bottom:9px; text-align:center; font-size:10px; font-weight:700; white-space:nowrap;
+    letter-spacing:.4px; color:#ffeec4; background:rgba(0,0,0,.42); border-radius:7px; padding:3px 7px; text-align:left;
+    font-family:"Segoe UI",system-ui,sans-serif;}
+  .card .pips{position:absolute; inset:0; opacity:.30;}
+  .card.s-ember{background:linear-gradient(160deg,#a83a14 0%,#7a1e12 46%,#47102a 100%);}
+  .card.s-tide{background:linear-gradient(160deg,#0f7d86 0%,#0a4d6e 50%,#102a5e 100%);}
+  .card.s-gale{background:linear-gradient(160deg,#3f9e4d 0%,#1d6e46 50%,#0d4038 100%);}
+  .card.s-stone{background:linear-gradient(160deg,#7a5fd0 0%,#4c3494 50%,#241452 100%);}
+  .card.court{border-color:#ffe29a; box-shadow:0 14px 34px rgba(0,0,0,.65),0 0 22px rgba(242,193,78,.55), inset 0 0 0 3px rgba(242,193,78,.5);}
+  .card.isTrump{box-shadow:0 14px 32px rgba(0,0,0,.65),0 0 18px rgba(255,185,70,.75), inset 0 0 0 3px rgba(255,205,90,.65);}
+  .card .trumptag{position:absolute; top:7px; left:50%; transform:translateX(-50%); z-index:2;
+    background:linear-gradient(180deg,#ffe29a,#f2c14e); color:#3a1c04; font-size:9px; font-weight:900;
+    letter-spacing:1.6px; padding:2.5px 8px; border-radius:999px; box-shadow:0 3px 10px rgba(0,0,0,.5);
+    font-family:"Segoe UI",system-ui,sans-serif; white-space:nowrap;}
+  .card.back{background:
+      repeating-linear-gradient(45deg, rgba(242,193,78,.16) 0 7px, transparent 7px 14px),
+      repeating-linear-gradient(-45deg, rgba(242,193,78,.16) 0 7px, transparent 7px 14px),
+      linear-gradient(160deg,#2a1a63,#150d3d 70%);
+    display:flex; align-items:center; justify-content:center;}
+  .card.back .backlamp{width:52px; height:64px; border-radius:46%; font-size:27px; color:#7a2c08; font-weight:900;
+    background:radial-gradient(ellipse at 50% 40%,#fff6d8,#ffc95e 55%,#e07f24);
+    box-shadow:0 0 26px 6px rgba(255,185,70,.55); display:flex; align-items:center; justify-content:center;}
+
+  #foeHand{position:absolute; left:50%; top:70px; transform:translateX(-50%); z-index:12; display:flex;}
+  #foeHand .card{width:84px; height:118px; margin-left:-26px; transform-origin:50% 130%;}
+  #foeHand .card:first-child{margin-left:0;}
+  #yourHand{position:absolute; left:50%; bottom:30px; transform:translateX(-50%); z-index:16; display:flex; align-items:flex-end;}
+  #yourHand .card{width:126px; height:178px; margin-left:-27px; transform-origin:50% 120%;
+    transition:transform .22s cubic-bezier(.2,.9,.3,1.4), box-shadow .22s, filter .22s; cursor:pointer;}
+  #yourHand .card:first-child{margin-left:0;}
+  #yourHand .card.legal{box-shadow:0 16px 34px rgba(0,0,0,.65),0 0 0 3px rgba(255,226,154,.9),0 0 26px rgba(242,193,78,.65);}
+  #yourHand .card.legal:hover{transform:translateY(-34px) rotate(0deg) scale(1.07) !important; z-index:30;}
+  #yourHand .card.illegal{filter:saturate(.45) brightness(.62); cursor:not-allowed;}
+  #yourHand .card .keyhint{position:absolute; top:6px; right:7px; z-index:2; width:19px; height:19px; border-radius:6px;
+    background:rgba(0,0,0,.55); color:#ffeec4; font-size:11px; font-weight:800; display:flex; align-items:center; justify-content:center;
+    font-family:"Segoe UI",system-ui,sans-serif;}
+  .played{position:absolute; inset:-2px; animation:slam .42s cubic-bezier(.2,1.4,.4,1);}
+  @keyframes slam{0%{transform:scale(1.55) rotate(-7deg); opacity:0} 60%{opacity:1} 100%{transform:scale(1) rotate(0)}}
+  .played.winner{box-shadow:0 16px 38px rgba(0,0,0,.7),0 0 0 3px #ffe29a,0 0 38px rgba(242,193,78,.9);}
+  .shake{animation:shake .38s;}
+  @keyframes shake{0%,100%{transform:translateX(0)} 25%{transform:translateX(-7px)} 55%{transform:translateX(7px)} 80%{transform:translateX(-4px)}}
+
+  /* ---------- side panels / banner / log ---------- */
+  .panel{position:absolute; z-index:14; width:252px; background:var(--panel); border:1px solid var(--line);
+    border-radius:16px; padding:14px 16px; box-shadow:0 16px 36px rgba(0,0,0,.55); backdrop-filter:blur(3px);}
+  #scorePanel{right:26px; top:76px;}
+  #logPanel{right:26px; bottom:196px; width:252px;}
+  .panel h3{font-size:11.5px; letter-spacing:3px; color:var(--gold); margin-bottom:9px; font-family:Georgia,serif;}
+  .scoreline{display:flex; justify-content:space-between; font-size:14.5px; padding:3.5px 0; color:var(--ink);}
+  .scoreline b{color:var(--gold2); font-size:16px;}
+  .suitrow{display:flex; gap:7px; margin-top:10px;}
+  .suitdot{flex:1; text-align:center; border-radius:10px; padding:6px 0 5px; font-size:17px; font-weight:900;
+    background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.14);}
+  .suitdot small{display:block; font-size:8px; white-space:nowrap; letter-spacing:.7px; color:var(--dim); font-weight:800;}
+  .suitdot.trump{border-color:var(--gold); background:rgba(242,193,78,.16); box-shadow:0 0 14px rgba(242,193,78,.4);}
+  #log{list-style:none; font-size:13px; line-height:1.45; color:#e8dcbc;}
+  #log li{padding:3px 0; border-bottom:1px dashed rgba(242,193,78,.16);}
+  #log li:last-child{border-bottom:none;}
+  #log b{color:var(--gold2);}
+  #banner{position:absolute; left:50%; top:196px; transform:translateX(-50%); z-index:18; text-align:center;
+    background:linear-gradient(180deg,rgba(24,17,52,.94),rgba(14,10,38,.94)); border:1.5px solid var(--gold);
+    border-radius:16px; padding:12px 30px; box-shadow:0 18px 44px rgba(0,0,0,.65),0 0 30px rgba(242,193,78,.28);
+    font-family:Georgia,serif; font-size:22px; letter-spacing:1px; color:#fff3d6; white-space:nowrap; display:none;}
+  #banner small{display:block; font-family:"Segoe UI",system-ui,sans-serif; font-size:13px; letter-spacing:.4px; color:var(--dim); margin-top:3px;}
+  #hint{position:absolute; left:50%; top:194px; transform:translateX(-50%); z-index:17; white-space:nowrap;
+    background:rgba(8,6,28,.86); border:1px solid var(--line); border-radius:999px; padding:8px 22px;
+    font-size:15px; font-weight:700; color:#ffeec4; box-shadow:0 10px 26px rgba(0,0,0,.55);}
+  #hint b{color:var(--gold2);}
+  .floater{position:absolute; z-index:26; font-family:Georgia,serif; font-weight:900; font-size:34px; pointer-events:none;
+    text-shadow:0 3px 10px #000; animation:floatUp 1.5s ease-out forwards;}
+  @keyframes floatUp{0%{transform:translateY(8px) scale(.8); opacity:0} 18%{opacity:1; transform:translateY(0) scale(1.12)}
+    100%{transform:translateY(-74px) scale(1); opacity:0}}
+  #deckPile{position:absolute; left:296px; top:338px; z-index:8; transform:rotate(-7deg);}
+  #deckPile .card{width:92px; height:130px;}
+  #deckPile .count{position:absolute; left:50%; bottom:-26px; transform:translateX(-50%); white-space:nowrap;
+    font-size:11px; font-weight:800; letter-spacing:2px; color:var(--dim);}
+  #trumpCard{position:absolute; right:296px; top:338px; z-index:8; transform:rotate(7deg);}
+  #trumpCard .card{width:92px; height:130px;}
+  #trumpCard .cname{font-size:10px;} #trumpCard .ability{font-size:8.5px;} #trumpCard .count{position:absolute; left:50%; bottom:-26px; transform:translateX(-50%); white-space:nowrap;
+    font-size:11px; font-weight:800; letter-spacing:2px; color:var(--gold2);}
+
+  /* ---------- overlays ---------- */
+  .overlay{position:absolute; inset:0; z-index:40; display:none; align-items:center; justify-content:center;
+    background:radial-gradient(900px 560px at 50% 42%, rgba(28,18,70,.78), rgba(5,4,22,.94));}
+  .overlay.show{display:flex;}
+  .sheet{text-align:center; max-width:860px; padding:20px 40px; animation:rise .6s cubic-bezier(.2,1.2,.3,1);}
+  @keyframes rise{from{transform:translateY(34px); opacity:0} to{transform:none; opacity:1}}
+  .kicker{font-size:13px; letter-spacing:6px; color:var(--gold); font-weight:800; margin-bottom:12px;}
+  h1.title{font-family:Georgia,serif; font-size:80px; line-height:.98; letter-spacing:5px; color:#fff3d6;
+    text-shadow:0 6px 0 rgba(122,44,8,.55), 0 14px 44px rgba(242,193,78,.5);}
+  h1.title .amp{color:var(--gold); font-style:italic;}
+  .subtitle{margin-top:14px; font-size:18.5px; color:#e8dcbc; line-height:1.5;}
+  .subtitle b{color:var(--gold2);}
+  .titleCards{display:flex; justify-content:center; margin:20px 0 2px;}
+  .titleCards .card{width:108px; height:152px; margin-left:-22px; transform-origin:50% 120%;}
+  .titleCards .card:first-child{margin-left:0;}
+  .btn{display:inline-block; margin-top:24px; border:none; cursor:pointer; border-radius:999px; padding:17px 52px;
+    font-size:20px; font-weight:900; letter-spacing:2.5px; color:#3a1c04;
+    background:linear-gradient(180deg,#ffe29a,#f2c14e 55%,#d99a26);
+    box-shadow:0 14px 34px rgba(0,0,0,.6),0 0 34px rgba(242,193,78,.45), inset 0 2px 0 #fff8;
+    transition:transform .15s, box-shadow .15s; font-family:Georgia,serif;}
+  .btn:hover{transform:translateY(-3px) scale(1.03); box-shadow:0 20px 42px rgba(0,0,0,.65),0 0 48px rgba(242,193,78,.65), inset 0 2px 0 #fff8;}
+  .btn.ghost{background:rgba(20,16,44,.85); color:var(--gold2); border:1.5px solid var(--gold); margin-left:14px; padding:15px 36px;}
+  .rules{display:flex; gap:14px; justify-content:center; margin-top:20px;}
+  .rule{width:252px; background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:15px 17px; text-align:left;}
+  .rule .ric{font-size:26px; margin-bottom:7px;}
+  .rule h4{font-family:Georgia,serif; font-size:16px; letter-spacing:1.2px; color:var(--gold2); margin-bottom:6px;}
+  .rule p{font-size:13.5px; line-height:1.5; color:#e8dcbc;}
+  .rule p b{color:#fff;}
+  .endStats{display:flex; gap:14px; justify-content:center; margin-top:24px;}
+  .stat{background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:14px 26px; min-width:150px;}
+  .stat .v{font-family:Georgia,serif; font-size:36px; color:var(--gold2);}
+  .stat .k{font-size:10.5px; letter-spacing:2.6px; color:var(--dim); font-weight:800; margin-top:3px;}
+  .crown{font-size:64px; filter:drop-shadow(0 10px 26px rgba(242,193,78,.6)); animation:bob 2.6s ease-in-out infinite alternate;}
+  @keyframes bob{from{transform:translateY(0) rotate(-3deg)} to{transform:translateY(-12px) rotate(3deg)}}
+  #lossOverlay h1.title{color:#cfc4ee; text-shadow:0 6px 0 rgba(30,20,80,.6),0 14px 44px rgba(150,120,255,.45);}
+  .sr{position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap;}
+</style>
+</head>
+<body>
+<div id="fit">
+ <div id="stage" aria-label="Lantern Court card game">
+  <div class="sky"><div class="stars"></div><div class="moon"></div>
+    <svg class="roofs" viewBox="0 0 1280 210" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 210 L0 128 L120 128 L168 88 L300 88 L352 128 L520 128 L580 76 L740 76 L800 128 L980 128 L1040 92 L1180 92 L1280 140 L1280 210 Z" fill="#0a0726"/>
+      <g fill="#ffc95e" opacity=".85">
+        <rect x="70" y="150" width="15" height="20" rx="3"/><rect x="210" y="112" width="14" height="19" rx="3"/>
+        <rect x="430" y="152" width="15" height="20" rx="3"/><rect x="650" y="104" width="14" height="19" rx="3"/>
+        <rect x="880" y="152" width="15" height="20" rx="3"/><rect x="1090" y="118" width="14" height="19" rx="3"/>
+      </g>
+    </svg>
+  </div>
+  <div class="lanterns" id="lanterns"></div>
+  <div id="table"></div><div id="tableGlow"></div>
+  <div id="centerLantern"><div id="trumpLamp">♠</div><div id="trumpLabel">EMBER IS TRUMP</div></div>
+  <div id="deckPile"></div>
+  <div id="trumpCard"></div>
+  <div class="slot" id="slotFoe"><span class="tag">THE WARDEN PLAYS</span></div>
+  <div class="slot" id="slotYou"><span class="tag">YOU PLAY</span></div>
+
+  <div id="topbar">
+    <div id="brand">LANTERN COURT<small>TRICK-TAKING DUEL</small></div>
+    <div id="matchinfo">
+      <span class="pill" id="roundPill">ROUND <b>1</b></span>
+      <span class="pill" id="trickPill">TRICK <b>1 / 7</b></span>
+      <span class="pill" id="targetPill">FIRST TO EXTINGUISH <b>24 FLAME</b></span>
+    </div>
+    <button class="iconbtn" id="soundBtn" title="Sound on/off" aria-label="Toggle sound">♪</button>
+    <button class="iconbtn" id="restartBtn" title="Restart match" aria-label="Restart match">↻</button>
+  </div>
+
+  <div class="player" id="wardenBox">
+    <div class="avatar" id="wardenAvatar"></div>
+    <div class="pmeta">
+      <div class="pname">THE WARDEN</div><div class="ptitle">Keeper of the Ninth Gate</div>
+      <div class="hpbar"><div class="hpfill foe" id="foeHpFill" style="width:100%"></div>
+        <div class="hptext" id="foeHpText">24 FLAME</div></div>
+      <div class="chips"><span class="chip">Tricks <b id="foeTricks">0</b></span>
+        <span class="chip">Shield <b id="foeShield">0</b></span></div>
+    </div>
+  </div>
+  <div id="foeHand" aria-label="The Warden's hand"></div>
+
+  <div class="panel" id="scorePanel">
+    <h3>✦ THE COURT</h3>
+    <div class="scoreline"><span>Your tricks</span><b id="scoreYou">0</b></div>
+    <div class="scoreline"><span>Warden tricks</span><b id="scoreFoe">0</b></div>
+    <div class="scoreline"><span>Damage dealt</span><b id="scoreDmg">0</b></div>
+    <div class="suitrow" id="suitRow"></div>
+  </div>
+  <div class="panel" id="logPanel"><h3>✦ DUEL LOG</h3><ul id="log"></ul></div>
+
+  <div class="player" id="youBox">
+    <div class="avatar" id="youAvatar"></div>
+    <div class="pmeta">
+      <div class="pname">YOU</div><div class="ptitle">The Lantern Keeper</div>
+      <div class="hpbar"><div class="hpfill" id="youHpFill" style="width:100%"></div>
+        <div class="hptext" id="youHpText">24 FLAME</div></div>
+      <div class="chips"><span class="chip">Tricks <b id="youTricks">0</b></span>
+        <span class="chip">Shield <b id="youShield">0</b></span></div>
+    </div>
+  </div>
+  <div id="banner"></div>
+  <div id="hint">Welcome to the Court.</div>
+  <div id="yourHand" aria-label="Your hand"></div>
+  <canvas id="embers" width="1280" height="800"></canvas>
+  <p class="sr" id="status" role="status" aria-live="polite"></p>
+
+  <!-- TITLE -->
+  <div class="overlay" id="titleOverlay">
+    <div class="sheet">
+      <div class="kicker">✦ A TRICK-TAKING DUEL BY LANTERN LIGHT ✦</div>
+      <h1 class="title">LANTERN<br><span class="amp">Court</span></h1>
+      <p class="subtitle">Outplay <b>The Warden</b> trick by trick. Follow suit, trump with the lantern suit,<br>
+        and snuff out his <b>24 Flame</b> before he snuffs out yours.</p>
+      <div class="titleCards" id="titleCards"></div>
+      <div><button class="btn" id="startBtn">▶&nbsp; BEGIN THE DUEL</button></div>
+      <div class="rules">
+        <div class="rule"><div class="ric">🂡</div><h4>1 · FOLLOW SUIT</h4>
+          <p>The leader plays a card. You <b>must follow its suit</b> if you can — the higher card takes the trick.</p></div>
+        <div class="rule"><div class="ric">🏮</div><h4>2 · THE LANTERN SUIT</h4>
+          <p>Each round one suit is <b>trump</b>. A trump card beats any other suit, however high.</p></div>
+        <div class="rule"><div class="ric">🔥</div><h4>3 · WINNING BURNS</h4>
+          <p>Winning a trick deals <b>damage</b>. Ember burns hotter, Tide heals, Gale strikes first, Stone shields.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- WIN -->
+  <div class="overlay" id="winOverlay">
+    <div class="sheet">
+      <div class="crown">👑</div>
+      <div class="kicker">✦ THE NINTH GATE OPENS ✦</div>
+      <h1 class="title">YOU WIN<br><span class="amp">the Court!</span></h1>
+      <p class="subtitle">The Warden bows beneath a hundred lanterns.<br>Every flame in the Court now burns for <b>you</b>.</p>
+      <div class="endStats" id="winStats"></div>
+      <div><button class="btn" id="winAgainBtn">↻&nbsp; DUEL AGAIN</button>
+      <button class="btn ghost" id="winMenuBtn">TITLE</button></div>
+    </div>
+  </div>
+
+  <!-- LOSS -->
+  <div class="overlay" id="lossOverlay">
+    <div class="sheet">
+      <div class="crown">🌑</div>
+      <div class="kicker">✦ THE LANTERNS DIM ✦</div>
+      <h1 class="title">THE WARDEN<br><span class="amp">prevails…</span></h1>
+      <p class="subtitle">Your last flame gutters in the night wind.<br>The Court remembers every trick — <b>shuffle and return</b>.</p>
+      <div class="endStats" id="lossStats"></div>
+      <div><button class="btn" id="lossAgainBtn">↻&nbsp; TRY AGAIN</button>
+      <button class="btn ghost" id="lossMenuBtn">TITLE</button></div>
+    </div>
+  </div>
+ </div>
+</div>
+
+<script>
+"use strict";
+/* ================= Lantern Court — an original trick-taking duel ================= */
+const $ = id => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const SHOT = params.get("shot") || "";
+let seed = (parseInt(params.get("seed") || "20261218", 10) >>> 0) || 1;
+function rng(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+  let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+  return ((t ^ t >>> 14) >>> 0) / 4294967296; }
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(rng()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+
+const SUITS = {
+  ember:{name:"Ember", sym:"◆", color:"#ff7a3c", ability:"Burn +1 damage",
+    art:'<path d="M50 4 C58 22 76 30 76 54 a26 26 0 1 1 -52 0 C24 38 34 30 40 18 C43 26 47 29 50 30 C47 20 47 12 50 4 Z" fill="#ffb03c"/><path d="M50 38 C55 48 63 52 63 63 a13 13 0 1 1 -26 0 C37 54 44 48 50 38Z" fill="#fff0b8"/>'},
+  tide:{name:"Tide", sym:"●", color:"#2fd4c4", ability:"Heal 1 Flame",
+    art:'<path d="M50 4 C62 26 78 40 78 60 a28 28 0 1 1 -56 0 C22 40 38 26 50 4Z" fill="#54e0d2"/><path d="M34 62 a16 16 0 0 0 24 12" stroke="#eafffb" stroke-width="6" fill="none" stroke-linecap="round"/>'},
+  gale:{name:"Gale", sym:"▲", color:"#8fe388", ability:"Strike +1",
+    art:'<path d="M12 34 C34 18 66 16 88 30 C70 30 60 38 58 48" stroke="#a5eda0" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M8 58 C30 46 58 44 82 54 C66 56 58 62 56 70" stroke="#6fce62" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M22 82 C40 74 62 74 78 80" stroke="#d8ffd2" stroke-width="7" fill="none" stroke-linecap="round"/><circle cx="84" cy="20" r="6" fill="#eaffea"/>'},
+  stone:{name:"Stone", sym:"■", color:"#b79cff", ability:"+2 Shield",
+    art:'<path d="M50 6 L84 38 L50 94 L16 38 Z" fill="#c9b3ff"/><path d="M16 38 H84 M50 6 L36 38 L50 94 L64 38 L50 6" stroke="#6a4bc4" stroke-width="4" fill="none"/><path d="M36 38 L50 20 L64 38" fill="#efe7ff"/>'}
+};
+const SUIT_KEYS = Object.keys(SUITS);
+const EPITHET = {2:"Spark",3:"Page",4:"Squire",5:"Herald",6:"Knight",7:"Warden",8:"Champion",9:"Keeper",10:"Sovereign"};
+const MAX_HP = 24, HAND_SIZE = 7;
+
+let G = null;         // game state
+let soundOn = true, audioCtx = null;
+
+function newMatch(){ $("hint").style.visibility="visible";
+  G = { round:0, trick:0, trump:"ember", deck:[], you:[], foe:[], leader:"you",
+        leadCard:null, followCard:null, phase:"idle", // idle|youLead|youFollow|busy|over
+        hp:{you:MAX_HP, foe:MAX_HP}, shield:{you:0, foe:0},
+        tricks:{you:0, foe:0}, totalTricks:{you:0, foe:0}, damageDealt:0, log:[] };
+  startRound("you");
+}
+function buildDeck(){
+  const d=[];
+  for(const s of SUIT_KEYS) for(let r=2;r<=10;r++) d.push({suit:s, rank:r, id:s+"-"+r});
+  return shuffle(d);
+}
+function startRound(leader){
+  G.round++; G.trick=0; G.tricks={you:0,foe:0};
+  G.trump = SUIT_KEYS[(G.round-1) % 4];
+  G.deck = buildDeck();
+  G.you = sortHand(G.deck.splice(0,HAND_SIZE));
+  G.foe = sortHand(G.deck.splice(0,HAND_SIZE));
+  G.leader = leader; G.leadCard=null; G.followCard=null;
+  log(`Round <b>${G.round}</b> — <b>${SUITS[G.trump].name}</b> is the lantern suit.`);
+  renderAll();
+  banner(`ROUND ${G.round}`, `${SUITS[G.trump].name} is trump · ${leader==="you"?"You lead":"The Warden leads"}`);
+  setTimeout(()=>{ hideBanner(); nextTrick(); }, SHOT?0:1500);
+}
+function sortHand(h){ return h.sort((a,b)=> SUIT_KEYS.indexOf(a.suit)-SUIT_KEYS.indexOf(b.suit) || a.rank-b.rank); }
+
+function nextTrick(){
+  if(G.hp.you<=0 || G.hp.foe<=0) return endMatch();
+  if(G.you.length===0){
+    const loser = G.tricks.you>=G.tricks.foe ? "foe" : "you";
+    banner("THE HAND IS DONE", `Tricks ${G.tricks.you} – ${G.tricks.foe} · new cards dealt`);
+    renderAll();
+    setTimeout(()=>{ hideBanner(); startRound(loser); }, SHOT?0:1700);
+    return;
+  }
+  G.trick++; G.leadCard=null; G.followCard=null;
+  renderAll();
+  if(G.leader==="foe"){
+    G.phase="busy"; hint("The Warden is choosing a card…");
+    setTimeout(()=>{ playCard("foe", aiLead()); }, SHOT?0:750);
+  } else {
+    G.phase="youLead"; hint("Your lead — play any card. <b>Keys 1–7</b> work too.");
+    renderAll();
+  }
+}
+function legalCards(hand, lead){
+  if(!lead) return hand.slice();
+  const follow = hand.filter(c=>c.suit===lead.suit);
+  return follow.length ? follow : hand.slice();
+}
+function playCard(who, card){
+  const hand = who==="you" ? G.you : G.foe;
+  const i = hand.findIndex(c=>c.id===card.id);
+  if(i<0) return;
+  hand.splice(i,1);
+  chime(who==="you"?660:440, .12, "triangle");
+  if(!G.leadCard){
+    G.leadCard = {who, card}; G.leader = who;
+    log(`${who==="you"?"You lead":"The Warden leads"} <b>${cardName(card)}</b>.`);
+    renderAll();
+    if(who==="you"){
+      G.phase="busy"; hint("The Warden answers…");
+      setTimeout(()=> playCard("foe", aiFollow(card)), SHOT?0:800);
+    } else {
+      G.phase="youFollow";
+      const must = G.you.some(c=>c.suit===card.suit);
+      hint(must ? `Follow <b>${SUITS[card.suit].name}</b> if you can — beat the ${card.rank} to take the trick.`
+                : `No ${SUITS[card.suit].name} in hand — <b>trump it</b> or throw away a low card.`);
+      renderAll();
+    }
+  } else {
+    G.followCard = {who, card};
+    G.phase="busy";
+    log(`${who==="you"?"You answer":"The Warden answers"} with <b>${cardName(card)}</b>.`);
+    renderAll();
+    setTimeout(resolveTrick, SHOT?0:950);
+  }
+}
+function beats(a, b, trump){ // does follower card a beat lead card b?
+  if(a.suit===b.suit) return a.rank>b.rank;
+  return a.suit===trump;
+}
+function resolveTrick(){
+  const lead=G.leadCard, fol=G.followCard;
+  const folWins = beats(fol.card, lead.card, G.trump);
+  const win = folWins ? fol : lead, lose = folWins ? lead : fol;
+  const w = win.who, l = lose.who;
+  G.tricks[w]++; G.totalTricks[w]++;
+  let dmg = 2 + Math.floor(win.card.rank/3);
+  if(win.card.suit==="ember") dmg += 1;
+  if(win.card.suit==="gale") dmg += 1;
+  const absorbed = Math.min(G.shield[l], dmg);
+  G.shield[l] -= absorbed;
+  const dealt = dmg - absorbed;
+  G.hp[l] = Math.max(0, G.hp[l]-dealt);
+  if(w==="you") G.damageDealt += dealt;
+  let extra = "";
+  if(win.card.suit==="tide" && G.hp[w]<MAX_HP){ G.hp[w]++; extra=" · +1 Flame healed"; }
+  if(win.card.suit==="stone"){ G.shield[w]+=2; extra=" · +2 Shield"; }
+  log(`<b>${w==="you"?"You take":"The Warden takes"}</b> the trick — ${dealt} damage${absorbed?` (${absorbed} shielded)`:""}${extra}.`);
+  banner(w==="you" ? "✦ YOUR TRICK ✦" : "THE WARDEN'S TRICK",
+         `${cardName(win.card)} beats ${cardName(lose.card)} · ${dealt} damage${extra}`);
+  chime(w==="you"?880:300, .25, "sine"); if(w==="you") setTimeout(()=>chime(1320,.3,"sine"),130);
+  renderAll(win.who);
+  floater(l, "-"+dealt, l==="you" ? "#ff8a5c" : "#ffe29a");
+  G.leader = w;
+  setTimeout(()=>{ hideBanner();
+    if(G.hp.you<=0 || G.hp.foe<=0) endMatch(); else nextTrick();
+  }, SHOT?0:1650);
+}
+function endMatch(){
+  G.phase="over";
+  const won = G.hp.foe<=0;
+  renderAll();
+  const stats = `<div class="stat"><div class="v">${G.totalTricks.you}</div><div class="k">TRICKS WON</div></div>
+    <div class="stat"><div class="v">${G.damageDealt}</div><div class="k">DAMAGE DEALT</div></div>
+    <div class="stat"><div class="v">${G.round}</div><div class="k">ROUNDS</div></div>
+    <div class="stat"><div class="v">${G.hp.you}</div><div class="k">FLAME LEFT</div></div>`;
+  $(won?"winStats":"lossStats").innerHTML = stats;
+  $("hint").style.visibility="hidden"; setTimeout(()=>{ $(won?"winOverlay":"lossOverlay").classList.add("show");
+    if(won) [523,659,784,1046].forEach((f,i)=>setTimeout(()=>chime(f,.4,"sine"),i*160));
+  }, SHOT?0:700);
+  $("status").textContent = won ? "You win the Lantern Court." : "The Warden prevails.";
+}
+
+/* ---------------- AI ---------------- */
+function aiLead(){
+  const hand=G.foe;
+  const strong = hand.filter(c=>c.rank>=8 && c.suit!==G.trump);
+  if(strong.length && rng()<0.75) return strong[Math.floor(rng()*strong.length)];
+  const mid = hand.filter(c=>c.rank>=5 && c.rank<=7);
+  const pool = mid.length?mid:hand;
+  return pool[Math.floor(rng()*pool.length)];
+}
+function aiFollow(lead){
+  const legal = legalCards(G.foe, lead);
+  const winners = legal.filter(c=>beats(c, lead, G.trump)).sort((a,b)=>a.rank-b.rank);
+  const mustFollow = legal.some(c=>c.suit===lead.suit) && lead.suit!==G.trump;
+  if(winners.length){
+    const cheapest = winners[0];
+    // save a Sovereign trump for a bigger prize sometimes
+    if(!(cheapest.suit===G.trump && cheapest.rank>=9 && lead.rank<=4 && rng()<0.6)) return cheapest;
+  }
+  const dump = legal.filter(c=>c.suit!==G.trump).sort((a,b)=>a.rank-b.rank);
+  return (dump.length?dump:legal.slice().sort((a,b)=>a.rank-b.rank))[0];
+}
+
+/* ---------------- rendering ---------------- */
+function cardName(c){ return SUITS[c.suit].name+" "+c.rank; }
+function cardHTML(c, opts={}){
+  const s=SUITS[c.suit];
+  const pips = Array.from({length:c.rank-1},(_,i)=>{
+    const x=14+(i%3)*36, y=16+Math.floor(i/3)*30;
+    return `<circle cx="${x}" cy="${y}" r="3.2" fill="#fff"/>`;}).join("");
+  const isTrump = typeof G!=="undefined" && G && c.suit===G.trump && !opts.noTrumpTag;
+  return `<div class="card s-${c.suit}${c.rank>=9?" court":""}${isTrump?" isTrump":""}${opts.cls?" "+opts.cls:""}" ${opts.attrs||""}
+      role="button" aria-label="${cardName(c)}${isTrump?", trump suit":""}, ${s.ability}">
+    ${isTrump?'<span class="trumptag">★ TRUMP</span>':""}
+    <svg class="pips" viewBox="0 0 100 140" preserveAspectRatio="none">${pips}</svg>
+    <div class="ring"></div>
+    <svg class="art" viewBox="0 0 100 100" aria-hidden="true">${s.art}</svg>
+    <div class="face">
+      <div class="corner">${c.rank}<span class="cs" style="color:${s.color}">${s.sym}</span></div>
+      <div class="corner br">${c.rank}<span class="cs" style="color:${s.color}">${s.sym}</span></div>
+    </div>
+    <div class="cname">${s.name} ${EPITHET[c.rank]}</div>
+    <div class="ability">${s.sym} ${s.ability}</div>
+    ${opts.key?`<span class="keyhint">${opts.key}</span>`:""}
+  </div>`;
+}
+function backHTML(){ return `<div class="card back"><div class="backlamp">🏮</div></div>`; }
+
+function renderAll(winnerWho){
+  if(!G) return;
+  // HUD
+  $("roundPill").innerHTML = `ROUND <b>${G.round}</b>`;
+  $("trickPill").innerHTML = `TRICK <b>${Math.max(G.trick,1)} / ${HAND_SIZE}</b>`;
+  $("trumpLamp").textContent = SUITS[G.trump].sym;
+  $("trumpLamp").style.color = "#7a2c08";
+  $("trumpLabel").textContent = SUITS[G.trump].name.toUpperCase()+" IS TRUMP";
+  $("trumpLabel").style.color = SUITS[G.trump].color;
+  for(const who of ["you","foe"]){
+    const cap = who==="you"?"you":"foe";
+    $(cap+"HpFill").style.width = (G.hp[who]/MAX_HP*100)+"%";
+    $(cap+"HpText").textContent = G.hp[who]+" FLAME";
+    $(cap+"Tricks").textContent = G.tricks[who];
+    $(cap+"Shield").textContent = G.shield[who];
+  }
+  $("scoreYou").textContent = G.totalTricks.you;
+  $("scoreFoe").textContent = G.totalTricks.foe;
+  $("scoreDmg").textContent = G.damageDealt;
+  $("suitRow").innerHTML = SUIT_KEYS.map(k=>
+    `<div class="suitdot${k===G.trump?" trump":""}" style="color:${SUITS[k].color}">${SUITS[k].sym}<small>${SUITS[k].name.toUpperCase()}${k===G.trump?" ★":""}</small></div>`).join("");
+  $("log").innerHTML = G.log.slice(-4).map(x=>`<li>${x}</li>`).join("");
+  // deck + trump card
+  $("deckPile").innerHTML = backHTML()+`<span class="count">DECK · ${G.deck.length}</span>`;
+  const tc = {suit:G.trump, rank:10, id:"trump-show"};
+  $("trumpCard").innerHTML = cardHTML(tc,{noTrumpTag:true})+`<span class="count">LANTERN SUIT</span>`;
+  // foe hand (backs, fanned)
+  const fh=$("foeHand"); fh.innerHTML="";
+  G.foe.forEach((c,i)=>{
+    const d=document.createElement("div"); d.innerHTML=backHTML();
+    const el=d.firstChild, mid=(G.foe.length-1)/2;
+    el.style.transform=`rotate(${(i-mid)*6}deg) translateY(${Math.abs(i-mid)*5}px)`;
+    fh.appendChild(el);
+  });
+  // played cards
+  const slotF=$("slotFoe"), slotY=$("slotYou");
+  slotF.querySelectorAll(".card").forEach(e=>e.remove());
+  slotY.querySelectorAll(".card").forEach(e=>e.remove());
+  for(const p of [G.leadCard, G.followCard]){
+    if(!p) continue;
+    const slot = p.who==="foe"?slotF:slotY;
+    const d=document.createElement("div");
+    d.innerHTML=cardHTML(p.card,{cls:"played"+(winnerWho===p.who?" winner":"")});
+    slot.appendChild(d.firstChild);
+  }
+  // your hand
+  const yh=$("yourHand"); yh.innerHTML="";
+  const legal = (G.phase==="youLead") ? G.you
+              : (G.phase==="youFollow" && G.leadCard) ? legalCards(G.you, G.leadCard.card) : [];
+  G.you.forEach((c,i)=>{
+    const isLegal = legal.some(x=>x.id===c.id);
+    const d=document.createElement("div");
+    d.innerHTML=cardHTML(c,{key:i+1, cls:(G.phase==="youLead"||G.phase==="youFollow")?(isLegal?"legal":"illegal"):""});
+    const el=d.firstChild, mid=(G.you.length-1)/2;
+    el.style.transform=`rotate(${(i-mid)*4.2}deg) translateY(${Math.abs(i-mid)*5}px)`;
+    el.addEventListener("click",()=>{
+      if(G.phase!=="youLead" && G.phase!=="youFollow") return;
+      if(!isLegal){ el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake");
+        hint(`You must follow <b>${SUITS[G.leadCard.card.suit].name}</b> — that card cannot be played.`);
+        chime(180,.15,"square"); return; }
+      playCard("you", c);
+    });
+    yh.appendChild(el);
+  });
+}
+function log(msg){ G.log.push(msg); }
+function hint(html){ $("hint").innerHTML=html; $("status").textContent=$("hint").textContent; }
+function banner(main, sub){ $("hint").style.visibility="hidden"; const b=$("banner"); b.innerHTML=main+(sub?`<small>${sub}</small>`:""); b.style.display="block"; }
+function hideBanner(){ $("banner").style.display="none"; $("hint").style.visibility="visible"; }
+function floater(who, text, color){
+  const f=document.createElement("div"); f.className="floater"; f.textContent=text; f.style.color=color;
+  f.style.left = who==="you" ? "150px" : "150px";
+  f.style.top  = who==="you" ? "520px" : "150px";
+  $("stage").appendChild(f); setTimeout(()=>f.remove(),1600);
+}
+
+/* ---------------- sound ---------------- */
+function chime(freq, dur, type){
+  if(!soundOn || SHOT) return;
+  try{
+    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+    o.type=type||"sine"; o.frequency.value=freq;
+    g.gain.setValueAtTime(.14, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.0001, audioCtx.currentTime+dur);
+    o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime+dur);
+  }catch(e){}
+}
+
+/* ---------------- decoration ---------------- */
+function decorate(){
+  const spots=[[356,58],[896,52],[34,306],[1214,306],[150,196],[1100,196]];
+  $("lanterns").innerHTML = spots.map(([x,y],i)=>
+    `<div class="lantern" style="left:${x}px;top:${y}px;animation-delay:${i*.7}s;transform:scale(${i%2?.82:1})"></div>`).join("");
+  $("wardenAvatar").innerHTML = `<svg viewBox="0 0 100 100">
+    <circle cx="50" cy="42" r="27" fill="#e8dcff"/><path d="M23 42 a27 27 0 0 1 54 0 l-6 4 a21 21 0 0 0 -42 0Z" fill="#4c3494"/>
+    <circle cx="40" cy="44" r="4.4" fill="#241452"/><circle cx="60" cy="44" r="4.4" fill="#241452"/>
+    <path d="M40 60 q10 7 20 0" stroke="#241452" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+    <path d="M14 100 q36 -30 72 0Z" fill="#35206e"/><circle cx="50" cy="80" r="7" fill="#ffc95e"/></svg>`;
+  $("youAvatar").innerHTML = `<svg viewBox="0 0 100 100">
+    <circle cx="50" cy="42" r="27" fill="#ffe3c2"/><path d="M23 40 a27 27 0 0 1 54 0 l-4 -12 a30 30 0 0 0 -46 0Z" fill="#8a3b14"/>
+    <circle cx="40" cy="44" r="4.4" fill="#3a1c04"/><circle cx="60" cy="44" r="4.4" fill="#3a1c04"/>
+    <path d="M40 59 q10 8 20 0" stroke="#3a1c04" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+    <path d="M14 100 q36 -30 72 0Z" fill="#14524a"/><circle cx="50" cy="80" r="7" fill="#ffc95e"/></svg>`;
+  const show=[{suit:"ember",rank:10},{suit:"tide",rank:9},{suit:"gale",rank:10},{suit:"stone",rank:9}];
+  $("titleCards").innerHTML = show.map((c,i)=>
+    cardHTML({...c,id:"show"+i}).replace('class="card',`style="transform:rotate(${(i-1.5)*7}deg) translateY(${Math.abs(i-1.5)*9}px)" class="card`)).join("");
+  // ember particles
+  const cv=$("embers"), ctx=cv.getContext("2d");
+  const parts=Array.from({length:70},()=>({x:rng()*1280,y:rng()*800,r:.8+rng()*2.4,s:.25+rng()*.8,ph:rng()*6.28}));
+  (function tick(t){
+    ctx.clearRect(0,0,1280,800);
+    for(const p of parts){
+      p.y-=p.s; p.x+=Math.sin(t/900+p.ph)*.35;
+      if(p.y<-6){p.y=806;p.x=rng()*1280;}
+      ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,6.29);
+      ctx.fillStyle="rgba(255,190,90,"+(0.35+0.35*Math.sin(t/500+p.ph))+")"; ctx.fill();
+    }
+    if(!SHOT) requestAnimationFrame(tick);
+  })(0);
+}
+
+/* ---------------- staged screenshot states ---------------- */
+function staged(kind){
+  newMatchSilent();
+  if(kind==="play"){
+    G.round=2; G.trick=4; G.trump="ember";
+    G.hp={you:17,foe:13}; G.shield={you:2,foe:0};
+    G.tricks={you:3,foe:2}; G.totalTricks={you:8,foe:6}; G.damageDealt=11;
+    G.you=[{suit:"ember",rank:9,id:"e9"},{suit:"ember",rank:10,id:"e10"},{suit:"tide",rank:8,id:"t8"},
+           {suit:"gale",rank:7,id:"g7"},{suit:"stone",rank:10,id:"s10"},{suit:"tide",rank:4,id:"t4"}];
+    G.foe=Array.from({length:6},(_,i)=>({suit:"stone",rank:2+i,id:"f"+i}));
+    G.deck=Array.from({length:14},(_,i)=>({suit:"gale",rank:2,id:"d"+i}));
+    G.leadCard={who:"foe",card:{suit:"ember",rank:7,id:"lead"}}; G.followCard=null; G.leader="foe";
+    G.phase="youFollow";
+    G.log=["Round <b>2</b> — <b>Ember</b> is the lantern suit.",
+           "<b>You take</b> the trick — 4 damage · +2 Shield.",
+           "The Warden leads <b>Ember 7</b>."];
+    renderAll();
+    hint("Follow <b>Ember</b> — your <b>9</b> or <b>10</b> takes the trick and burns for extra damage.");
+  } else if(kind==="win" || kind==="loss"){
+    G.round=4; G.trick=6; G.trump="tide";
+    G.hp = kind==="win" ? {you:9,foe:0} : {you:0,foe:11};
+    G.shield={you:kind==="win"?2:0,foe:0};
+    G.tricks=kind==="win"?{you:5,foe:2}:{you:2,foe:5}; G.totalTricks={you:kind==="win"?19:13,foe:kind==="win"?11:18};
+    G.damageDealt=kind==="win"?24:13;
+    G.you=[{suit:"tide",rank:10,id:"e10"},{suit:"gale",rank:8,id:"g8"},{suit:"stone",rank:6,id:"s6"}];
+    G.foe=Array.from({length:3},(_,i)=>({suit:"ember",rank:3+i,id:"f"+i}));
+    G.deck=Array.from({length:18},(_,i)=>({suit:"gale",rank:2,id:"d"+i}));
+    G.leadCard={who:"you",card:{suit:"ember",rank:10,id:"lead"}};
+    G.followCard={who:"foe",card:{suit:"ember",rank:6,id:"fol"}};
+    G.log=["<b>You take</b> the trick — 5 damage."];
+    renderAll("you");
+    hint(kind==="win" ? "The final trick is yours." : "Your flame has gone out.");
+    endMatch();
+  } else { // title
+    $("hint").style.visibility="hidden";
+    G.round=1; G.trick=1; G.trump="ember";
+    G.you=[{suit:"ember",rank:10,id:"a"},{suit:"tide",rank:9,id:"b"},{suit:"gale",rank:8,id:"c"},
+           {suit:"stone",rank:10,id:"d"},{suit:"ember",rank:6,id:"e"},{suit:"tide",rank:5,id:"f"},{suit:"gale",rank:4,id:"g"}];
+    G.foe=Array.from({length:7},(_,i)=>({suit:"stone",rank:2+i,id:"f"+i}));
+    G.deck=Array.from({length:22},(_,i)=>({suit:"gale",rank:2,id:"d"+i}));
+    G.log=["The Court is lit. The Warden waits."];
+    renderAll();
+    $("titleOverlay").classList.add("show");
+  }
+}
+function newMatchSilent(){
+  G = { round:1, trick:1, trump:"ember", deck:[], you:[], foe:[], leader:"you",
+        leadCard:null, followCard:null, phase:"idle",
+        hp:{you:MAX_HP,foe:MAX_HP}, shield:{you:0,foe:0},
+        tricks:{you:0,foe:0}, totalTricks:{you:0,foe:0}, damageDealt:0, log:[] };
+}
+
+/* ---------------- wiring ---------------- */
+function fit(){
+  const s=Math.min(innerWidth/1280, innerHeight/800);
+  $("stage").style.transform=`scale(${s})`;
+}
+addEventListener("resize", fit);
+$("startBtn").addEventListener("click",()=>{ $("titleOverlay").classList.remove("show"); chime(784,.3,"sine"); newMatch(); });
+$("winAgainBtn").addEventListener("click",()=>{ $("winOverlay").classList.remove("show"); newMatch(); });
+$("lossAgainBtn").addEventListener("click",()=>{ $("lossOverlay").classList.remove("show"); newMatch(); });
+$("winMenuBtn").addEventListener("click",()=>{ $("winOverlay").classList.remove("show"); staged("title"); });
+$("lossMenuBtn").addEventListener("click",()=>{ $("lossOverlay").classList.remove("show"); staged("title"); });
+$("restartBtn").addEventListener("click",()=>{ document.querySelectorAll(".overlay").forEach(o=>o.classList.remove("show")); newMatch(); });
+$("soundBtn").addEventListener("click",e=>{ soundOn=!soundOn; e.currentTarget.textContent=soundOn?"♪":"✕"; if(soundOn) chime(784,.2,"sine"); });
+addEventListener("keydown",e=>{
+  if($("titleOverlay").classList.contains("show") && (e.key==="Enter"||e.key===" ")){ $("startBtn").click(); return; }
+  const n=parseInt(e.key,10);
+  if(n>=1 && n<=9 && G && (G.phase==="youLead"||G.phase==="youFollow")){
+    const cards=$("yourHand").children;
+    if(cards[n-1]) cards[n-1].click();
+  }
+});
+
+decorate(); fit();
+if(SHOT) staged(SHOT==="start"?"title":SHOT==="end"?"win":SHOT);
+else staged("title");
+</script>
+</body>
+</html>
